@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Férias DevOps</title>
+<meta name="theme-color" content="#0f6e5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Férias">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: barra de abas fixa no topo, painel único por aba; calendário em grade de Gantt com rolagem horizontal própria */
+:root{
+  --bg:#f5f7f6; --surface:#ffffff; --sunk:#eaefed; --line:#d5dedb; --fg:#14201d; --muted:#5b6b66;
+  --accent:#0f6e5c; --accent-soft:#d3ebe4; --accent-fg:#ffffff;
+  --warn:#a86200; --warn-soft:#fbecd2; --crit:#b42318; --crit-soft:#fbe0dc; --ok:#1f7a3a;
+  --away:#6b4fa0; --away-soft:#e6def4;
+  --f-display:"Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r:8px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1514; --surface:#161e1c; --sunk:#1d2826; --line:#2b3835; --fg:#e4ece9; --muted:#93a39e;
+  --accent:#3fbfa1; --accent-soft:#173a33; --accent-fg:#06201a;
+  --warn:#f0a848; --warn-soft:#3a2a12; --crit:#f2705f; --crit-soft:#3e1a16; --ok:#5cc47a;
+  --away:#b49be0; --away-soft:#2c2340; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1514; --surface:#161e1c; --sunk:#1d2826; --line:#2b3835; --fg:#e4ece9; --muted:#93a39e;
+  --accent:#3fbfa1; --accent-soft:#173a33; --accent-fg:#06201a;
+  --warn:#f0a848; --warn-soft:#3a2a12; --crit:#f2705f; --crit-soft:#3e1a16; --ok:#5cc47a;
+  --away:#b49be0; --away-soft:#2c2340; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:10px}
+.brand{font-family:var(--f-display);font-weight:600;font-size:18px;letter-spacing:-.01em;display:flex;align-items:baseline;gap:8px}
+.brand small{font-family:var(--f-mono);font-weight:400;font-size:11px;color:var(--muted)}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;flex:1 1 auto;min-width:0}
+nav.tabs a{padding:6px 12px;border-radius:6px;color:var(--muted);text-decoration:none;font-weight:500;white-space:nowrap}
+nav.tabs a:hover{background:var(--sunk);color:var(--fg)}
+nav.tabs a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.sync{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);font-family:var(--f-mono)}
+main.wrap{padding-block:20px 48px;display:grid;gap:20px}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:20px} h3{font-size:15px}
+.muted{color:var(--muted)} .mono{font-family:var(--f-mono)} .num{font-variant-numeric:tabular-nums;font-family:var(--f-mono)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.spacer{flex:1}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.panel > header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:12px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.kpi .big{font-family:var(--f-display);font-size:30px;font-weight:600;line-height:1.1}
+.kpi ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+.kpi li{display:flex;gap:8px;justify-content:space-between}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+button,.btn{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{background:var(--sunk)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+button.primary:hover{filter:brightness(1.08)}
+button.danger{color:var(--crit);border-color:var(--crit)}
+button.link{border:0;background:none;padding:2px 4px;color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--sunk)}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap;letter-spacing:.02em}
+.s-efetivado{background:var(--accent-soft);color:var(--accent)}
+.s-aprovado{background:var(--accent-soft);color:var(--accent)}
+.s-previsto{background:var(--sunk);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}
+.s-a_confirmar{background:var(--warn-soft);color:var(--warn)}
+.s-cancelado{background:var(--sunk);color:var(--muted);text-decoration:line-through}
+.t-ausencia{background:var(--away-soft);color:var(--away)}
+.c-CLT{background:var(--sunk);color:var(--fg)} .c-PJ{background:var(--away-soft);color:var(--away)}
+.alerts{display:grid;gap:8px}
+.alert{display:grid;grid-template-columns:6px 1fr auto;gap:12px;align-items:center;padding:10px 12px 10px 0;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.alert::before{content:"";align-self:stretch;border-radius:var(--r) 0 0 var(--r);background:var(--warn)}
+.alert.crit::before{background:var(--crit)} .alert.info::before{background:var(--accent)}
+.alert b{font-weight:600}
+.alert .sub{font-size:12px;color:var(--muted)}
+.empty{padding:24px;text-align:center;color:var(--muted)}
+/* Gantt */
+.gantt{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.g-inner{min-width:980px;position:relative}
+.g-row{display:grid;grid-template-columns:150px 1fr;border-bottom:1px solid var(--line);min-height:36px}
+.g-row:last-child{border-bottom:0}
+.g-name{padding:8px 10px;font-weight:500;border-right:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--surface);position:sticky;left:0;z-index:2}
+.g-track{position:relative}
+.g-months{display:flex;height:100%}
+.g-month{flex:1 1 0;border-left:1px solid var(--line);font-size:11px;color:var(--muted);padding:6px 6px;text-transform:uppercase;letter-spacing:.05em;font-weight:600;white-space:nowrap;overflow:hidden}
+.g-month.jan{border-left-color:var(--muted)}
+.g-gridlines{position:absolute;inset:0;display:flex;pointer-events:none}
+.g-gridlines div{flex:1 1 0;border-left:1px solid var(--line);opacity:.6}
+.bar{position:absolute;top:7px;height:22px;border-radius:4px;font-size:11px;font-weight:600;padding:3px 6px;overflow:hidden;white-space:nowrap;cursor:pointer;border:0;color:var(--accent-fg);background:var(--accent);line-height:16px;text-align:left}
+.bar.previsto,.bar.aprovado{background:repeating-linear-gradient(135deg,var(--accent-soft) 0 6px,var(--surface) 6px 12px);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.bar.a_confirmar{background:var(--warn-soft);color:var(--warn);box-shadow:inset 0 0 0 1.5px var(--warn)}
+.bar.ausencia{background:var(--away);color:var(--surface)}
+.bar.cancelado{background:var(--sunk);color:var(--muted);text-decoration:line-through}
+.today{position:absolute;top:0;bottom:0;width:2px;background:var(--crit);z-index:1;pointer-events:none}
+.heat{display:flex;height:100%;align-items:stretch;padding:6px 0}
+.heat i{flex:1 1 0;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:18px;height:10px;border-radius:2px;display:inline-block}
+/* Saldos */
+.people{display:grid;gap:12px}
+details.person{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+details.person > summary{list-style:none;cursor:pointer;padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center}
+details.person > summary::-webkit-details-marker{display:none}
+details.person[open] > summary{border-bottom:1px solid var(--line)}
+.sum-name{font-weight:600;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sum-figs{display:flex;gap:18px;text-align:right}
+.sum-figs .v{font-family:var(--f-mono);font-size:16px;font-weight:500}
+.sum-figs .k{font-size:11px;color:var(--muted)}
+.person .body{padding:12px 16px;display:grid;gap:10px}
+.bal-pos{color:var(--ok)} .bal-neg{color:var(--crit)}
+.meter{height:6px;border-radius:3px;background:var(--sunk);overflow:hidden;display:flex;min-width:80px}
+.meter i{display:block;height:100%}
+/* filtros e formulários */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input,textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+textarea{resize:vertical}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);padding:0;width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(10,20,18,.45)}
+dialog form{display:grid;gap:14px;padding:20px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fgrid .full{grid-column:1/-1}
+.field{display:grid;gap:4px;min-width:0}
+.field label{font-size:12px;font-weight:600;color:var(--muted)}
+.hint{font-size:12px;color:var(--muted)}
+.dlg-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.err{color:var(--crit);font-size:13px}
+.banner{border:1px solid var(--line);border-left:4px solid var(--warn);background:var(--surface);border-radius:var(--r);padding:14px 16px;display:grid;gap:6px}
+.banner.crit{border-left-color:var(--crit)}
+.toast{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:8px;font-weight:500;z-index:20;max-width:calc(100vw - 32px)}
+.skel{height:14px;border-radius:4px;background:var(--sunk);margin:8px 0}
+@media (max-width:640px){
+  .fgrid{grid-template-columns:1fr}
+  details.person > summary{grid-template-columns:1fr}
+  .sum-figs{justify-content:flex-start;text-align:left}
+}
+@media (prefers-reduced-motion:no-preference){.bar{transition:filter .12s}.bar:hover{filter:brightness(1.1)}}
+</style>
+
+<style>
+body.logged-out nav.tabs, body.logged-out #btnReload, body.logged-out #btnSair{display:none}
+.login{max-width:380px;margin:40px auto;display:grid;gap:12px}
+.login form{display:grid;gap:12px}
+.login .err{color:var(--crit);font-size:13px;min-height:1em}
+#userLbl{color:var(--muted);font-size:12px}
+.top{padding-top:env(safe-area-inset-top)}
+</style>
+</head>
+<body class="logged-out">
+<header class="top">
+  <div class="wrap">
+    <div class="brand">Férias DevOps <small id="hojeLbl"></small></div>
+    <nav class="tabs" aria-label="Seções">
+      <a href="#visao">Visão geral</a>
+      <a href="#calendario">Calendário</a>
+      <a href="#saldos">Saldos</a>
+      <a href="#lancamentos">Lançamentos</a>
+      <a href="#pessoas">Pessoas</a>
+    </nav>
+    <div class="sync"><span id="syncLbl">conectando…</span><button id="btnReload" class="link" title="Recarregar do Supabase">Atualizar</button><button id="btnSair" class="link" title="Sair da conta">Sair</button></div>
+  </div>
+</header>
+
+<main class="wrap" id="app">
+  <div class="panel">
+    <h2>Carregando…</h2>
+    <div class="skel" style="width:60%"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:40%"></div>
+  </div>
+</main>
+
+<dialog id="dlg"><form id="dlgForm" method="dialog"></form></dialog>
+<div class="toast" id="toast" hidden></div>
+
+<style>
+.s-regra{background:var(--warn-soft);color:var(--warn)}
+.contract{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}
+.contract:first-child{border-top:0;padding-top:0}
+.contract.ended{opacity:.72}
+.contract-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.rules{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted)}
+.rules b{color:var(--fg);font-weight:600}
+.warnbox{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:8px 10px;font-size:13px}
+.warnbox:empty{display:none}
+.klist{display:flex;flex-wrap:wrap;gap:6px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+"use strict";
+const SB_URL = "https://hkawtjeyoqxghydtwevs.supabase.co";
+const SB_KEY = "sb_publishable_RSgoSLK5fIGkE5Zm8-5cxQ_Z5p2kP-V";
+const STATUS = {previsto:"Previsto",aprovado:"Aprovado",efetivado:"Efetivado",a_confirmar:"A confirmar",cancelado:"Cancelado"};
+const TIPO = {ferias:"Férias",ausencia:"Ausência"};
+const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+/* Regras do time */
+const REGRA = {
+  CLT: {direito:30, un:"dias", unLong:"dias", minDias:10, texto:"CLT: 30 dias por ano, mínimo de 10 dias por saída, prazo para sair até a data limite."},
+  PJ:  {direito:4,  un:"sem.", unLong:"semanas", texto:"PJ: 4 semanas por ano, só semanas cheias (7 dias corridos), saldo acumula sem prazo."},
+};
+
+let sb = null, sessao = null, modoSenha = false, D = null, loadErr = null, busy = false;
+const ui = { ganttStart:null, fPessoa:"", fStatus:"ativos", fAno:"", limite: lsGet("limiteConflito", 3), openPessoa:null };
+
+/* ---------- datas (dias UTC inteiros) ---------- */
+const DAY = 86400000;
+const toDay = s => { if(!s) return null; const [y,m,d] = s.slice(0,10).split("-").map(Number); return Date.UTC(y,m-1,d)/DAY; };
+const fromDay = n => new Date(n*DAY).toISOString().slice(0,10);
+const now = new Date();
+const TODAY = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())/DAY;
+const br = s => { if(!s) return "—"; const [y,m,d] = s.slice(0,10).split("-"); return `${d}/${m}/${y}`; };
+const brShort = s => { if(!s) return "—"; const [,m,d] = s.slice(0,10).split("-"); return `${d}/${m}`; };
+const addYears = (s, n) => { const [y,m,d] = s.split("-").map(Number); return new Date(Date.UTC(y+n,m-1,d)).toISOString().slice(0,10); };
+const monthStart = n => { const d = new Date(n*DAY); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)/DAY; };
+const addMonths = (n, k) => { const d = new Date(n*DAY); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+k, 1)/DAY; };
+
+function lsGet(k, def){ try{ const v = localStorage.getItem("ferias."+k); return v==null?def:JSON.parse(v);}catch{return def;} }
+function lsSet(k, v){ try{ localStorage.setItem("ferias."+k, JSON.stringify(v)); }catch{} }
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (n, dec=1) => (Math.round(n*10**dec)/10**dec).toLocaleString("pt-BR",{maximumFractionDigits:dec});
+const uid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/* ---------- modelo ---------- */
+const pessoa = id => D.colaboradores.find(c => c.id === id);
+const contrato = id => D.contratos.find(k => k.id === id);
+const nomeCurto = c => c ? (c.apelido || c.nome.split(" ")[0]) : "?";
+const contratosDe = cid => D.contratos.filter(k => k.colaborador_id === cid).sort((a,b)=>a.inicio<b.inicio?-1:1);
+const encerrado = k => !!(k.fim && toDay(k.fim) < TODAY);
+const contratoAtivo = cid => contratosDe(cid).filter(k => !encerrado(k)).pop() || null;
+const contratoNaData = (cid, s) => { const d = toDay(s); return contratosDe(cid).find(k => toDay(k.inicio) <= d && (!k.fim || d <= toDay(k.fim))) || null; };
+const rotuloContrato = k => `${k.tipo} · desde ${br(k.inicio)}${k.fim?` até ${br(k.fim)}`:""}`;
+const conta = l => l.status !== "cancelado";
+const AGENDADO = ["previsto","aprovado","a_confirmar"];   // só "efetivado" desconta saldo
+const verEnc = () => lsGet("verEncerrados", false);
+const visivel = k => !!k && (verEnc() || !encerrado(k));
+const pessoaVisivel = c => { const ks = contratosDe(c.id); return verEnc() || ks.length === 0 || ks.some(k => !encerrado(k)); };
+const toggleEnc = () => { const n = D.contratos.filter(encerrado).length, p = D.colaboradores.filter(c => { const ks = contratosDe(c.id); return ks.length && !ks.some(k=>!encerrado(k)); }).length;
+  return `<label class="row muted" style="gap:6px;font-size:13px"><input type="checkbox" id="verEnc" ${verEnc()?"checked":""}> Mostrar contratos encerrados${n?` (${n}${p?` · ${p} pessoa${p>1?"s":""} sem contrato ativo`:""})`:""}</label>`; };
+const durDias = l => toDay(l.retorno) - toDay(l.saida);
+const tipoLanc = l => contrato(l.contrato_id)?.tipo || "CLT";
+const qtdNaUnidade = (l, tipo) => tipo === "PJ" ? durDias(l)/7 : durDias(l);
+
+/* Regra de cada lançamento: devolve texto do problema ou null */
+function quebraRegra(tipo, saida, retorno, tipoAus){
+  if (tipoAus === "ausencia" || !saida || !retorno || retorno <= saida) return null;
+  const n = toDay(retorno) - toDay(saida);
+  if (tipo === "CLT" && n < REGRA.CLT.minDias) return `CLT exige no mínimo ${REGRA.CLT.minDias} dias por saída (este tem ${n}).`;
+  if (tipo === "PJ" && n % 7 !== 0) return `PJ só pode tirar semanas cheias: 7, 14, 21 ou 28 dias (este tem ${n}).`;
+  return null;
+}
+const regraLanc = l => quebraRegra(tipoLanc(l), l.saida, l.retorno, l.tipo);
+
+function calcPeriodo(p){
+  const k = contrato(p.contrato_id); const tipo = k?.tipo || "CLT";
+  const ini = toDay(p.inicio), fim = toDay(p.fim), direito = +p.direito;
+  let adquirido, proporcional = false;
+  if (TODAY > fim) adquirido = direito;
+  else if (TODAY < ini) { adquirido = 0; proporcional = true; }
+  else { adquirido = direito * (TODAY - ini + 1) / (fim - ini + 1); proporcional = true; }
+  const vinc = D.lancamentos.filter(l => l.periodo_id === p.id && l.tipo === "ferias");
+  const soma = ls => ls.reduce((s,l) => s + qtdNaUnidade(l, tipo), 0);
+  const gozadoLanc = soma(vinc.filter(l => l.status === "efetivado"));
+  const agendado = soma(vinc.filter(l => AGENDADO.includes(l.status)));
+  const gozado = +p.gozado_manual + gozadoLanc;
+  const fechado = k && encerrado(k);
+  if (fechado){ adquirido = direito; proporcional = false; }
+  const saldo = fechado ? 0 : adquirido - (+p.vendido) - gozado;
+  const saldoFinal = fechado ? 0 : direito - (+p.vendido) - gozado;
+  return {tipo, adquirido, proporcional, gozado, gozadoLanc, agendado: fechado ? 0 : agendado, saldo, saldoFinal, fechado};
+}
+
+function resumoContrato(k){
+  const ps = D.periodos.filter(p => p.contrato_id === k.id).sort((a,b)=>a.inicio<b.inicio?-1:1);
+  let saldo = 0, vencido = 0, prop = 0;
+  for (const p of ps){ const c = calcPeriodo(p); saldo += c.saldo; if (!c.proporcional) vencido += c.saldo; else prop += c.saldo; }
+  const cobreHoje = ps.some(p => toDay(p.inicio) <= TODAY && TODAY <= toDay(p.fim));
+  return {ps, saldo, vencido, prop, cobreHoje, un: REGRA[k.tipo].un};
+}
+function resumoPessoa(c){
+  const k = contratoAtivo(c.id);
+  const r = k ? resumoContrato(k) : {ps:[], saldo:0, vencido:0, prop:0, cobreHoje:true, un:""};
+  const proximo = D.lancamentos.filter(l => l.colaborador_id===c.id && conta(l) && toDay(l.retorno) > TODAY).sort((a,b)=>a.saida<b.saida?-1:1)[0];
+  return {...r, k, proximo};
+}
+const foraNoDia = d => D.lancamentos.filter(l => conta(l) && toDay(l.saida) <= d && d < toDay(l.retorno));
+const saldoTxt = (r) => !r.k ? "—" : r.k.tipo === "PJ" ? `${fmt(r.saldo)} sem.` : `${fmt(r.saldo)} dias`;
+
+function alertas(){
+  const out = [];
+  for (const c of D.colaboradores.filter(c=>c.ativo)){
+    const k = contratoAtivo(c.id);
+    if (!k){ out.push({nivel:"info", ord:600, titulo:`${nomeCurto(c)}: sem contrato ativo`, sub:"Cadastre o contrato atual ou marque a pessoa como inativa", acao:{txt:"Ver pessoas", go:"#pessoas"}}); continue; }
+    const r = resumoContrato(k);
+    if (k.tipo === "CLT"){
+      for (const p of r.ps){
+        const x = calcPeriodo(p);
+        if (!p.data_limite || x.saldo <= 0.05) continue;
+        const falta = toDay(p.data_limite) - TODAY;
+        if (falta <= 120) out.push({nivel: falta <= 45 ? "crit" : "warn", ord: falta,
+          titulo: `${nomeCurto(c)}: ${fmt(x.saldo)} dias do período ${br(p.inicio)}–${br(p.fim)}`,
+          sub: falta < 0 ? `Data limite passou em ${br(p.data_limite)}` : `Precisa sair até ${br(p.data_limite)} (faltam ${falta} dias)`,
+          acao: {txt:"Ver saldo", go:"#saldos", open:c.id}});
+      }
+    }
+    if (!r.cobreHoje) out.push({nivel:"info", ord:500, titulo:`${nomeCurto(c)}: nenhum período aquisitivo cobre hoje`, sub:"Gere o próximo período para o saldo continuar certo", acao:{txt:"Gerar período", fn:()=>novoPeriodoSeguinte(k)}});
+  }
+  for (const l of D.lancamentos.filter(l => conta(l) && toDay(l.retorno) > TODAY)){
+    const q = regraLanc(l);
+    if (q) out.push({nivel:"warn", ord:150, titulo:`${nomeCurto(pessoa(l.colaborador_id))}: ${br(l.saida)} → ${br(l.retorno)} está fora da regra`, sub:q, acao:{txt:"Editar", fn:()=>editarLanc(l)}});
+    if (l.status==="a_confirmar") out.push({nivel:"warn", ord:200, titulo:`${nomeCurto(pessoa(l.colaborador_id))}: ${br(l.saida)} → ${br(l.retorno)} está a confirmar`, sub:"Confirme ou cancele o lançamento", acao:{txt:"Editar", fn:()=>editarLanc(l)}});
+  }
+  let ini = null, pico = 0, nomes = new Set();
+  const flush = fim => { if (ini!=null) out.push({nivel:"warn", ord:300+(ini-TODAY), titulo:`${pico} pessoas fora ao mesmo tempo entre ${br(fromDay(ini))} e ${br(fromDay(fim))}`, sub:[...nomes].join(", "), acao:{txt:"Ver calendário", go:"#calendario", foco:ini}}); ini=null; pico=0; nomes=new Set(); };
+  for (let d = TODAY; d < TODAY+365; d++){
+    const f = foraNoDia(d); const n = new Set(f.map(l=>l.colaborador_id)).size;
+    if (n >= ui.limite){ if(ini==null) ini=d; pico=Math.max(pico,n); f.forEach(l=>nomes.add(nomeCurto(pessoa(l.colaborador_id)))); }
+    else flush(d-1);
+  }
+  flush(TODAY+364);
+  const peso = {crit:0,warn:1,info:2};
+  return out.sort((a,b)=> peso[a.nivel]-peso[b.nivel] || a.ord-b.ord);
+}
+
+/* ---------- Supabase (RPC com login) ---------- */
+async function rpc(fn, args){
+  if (!sb) throw {code:"offline", message:"Biblioteca do Supabase não carregou"};
+  const {data, error} = await sb.rpc(fn, args || {});
+  if (error){
+    const m = String(error.message || "");
+    if (/sem_acesso/.test(m) || error.code === "42501") throw {code:"sem_acesso", message:m};
+    if (/JWT|token/i.test(m)) throw {code:"auth", message:m};
+    if (/fetch|network|Failed/i.test(m) && !error.code) throw {code:"offline", message:m};
+    throw {code:"db", message:m};
+  }
+  return data;
+}
+async function carregar(manual){
+  if (!sessao){ render(); return; }
+  setSync("carregando…");
+  try{
+    D = await rpc("ferias_dados"); D.contratos = D.contratos || []; loadErr = null;
+    setSync("atualizado " + new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));
+  }catch(e){
+    if (e && e.code === "offline" && !manual){ await new Promise(r=>setTimeout(r, 1500)); return carregar(true); }
+    loadErr = e; setSync("sem conexão");
+  }
+  render();
+}
+const salvar = (tabela, reg) => rpc("ferias_salvar", {tabela, registro: reg});
+async function excluir(tabela, id){ if (!uid.test(id)) throw {message:"id inválido"}; await rpc("ferias_excluir", {tabela, registro_id: id}); }
+function msgErro(e){
+  const c = e && e.code;
+  if (c === "sem_acesso") return "Sua conta entrou, mas não está liberada para ver estes dados.";
+  if (c === "auth") return "Sua sessão expirou. Saia e entre de novo.";
+  if (c === "offline") return "Sem conexão com o Supabase. Verifique a internet e tente de novo.";
+  if (c === "db") return "O banco recusou a operação: " + String(e.message||"").slice(0,240);
+  return (e && e.message) ? String(e.message).slice(0,300) : "Erro inesperado.";
+}
+
+/* ---------- render ---------- */
+const $ = s => document.querySelector(s);
+const app = $("#app");
+function setSync(t){ $("#syncLbl").textContent = t; }
+function toast(t){ const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(()=>el.hidden=true, 2600); }
+function rota(){ const h = (location.hash||"#visao").slice(1); return ["visao","calendario","saldos","lancamentos","pessoas"].includes(h) ? h : "visao"; }
+function rLogin(){
+  app.innerHTML = `<div class="panel login">
+    <h2>${modoSenha ? "Definir nova senha" : "Entrar"}</h2>
+    <form id="loginForm">
+      ${modoSenha ? "" : `<div class="field"><label for="l_e">E-mail</label><input id="l_e" type="email" autocomplete="username" required></div>`}
+      <div class="field"><label for="l_s">${modoSenha ? "Nova senha" : "Senha"}</label><input id="l_s" type="password" autocomplete="${modoSenha ? "new-password" : "current-password"}" required minlength="6"></div>
+      <div class="err" id="l_err"></div>
+      <div class="row"><button class="primary" type="submit">${modoSenha ? "Salvar senha" : "Entrar"}</button>${modoSenha ? "" : `<button type="button" class="link" id="l_esq">Esqueci a senha</button>`}</div>
+    </form></div>`;
+  const err = t => { $("#l_err").textContent = t; };
+  $("#loginForm").onsubmit = async ev => {
+    ev.preventDefault(); err("");
+    if (!sb) return err("Sem conexão com o Supabase.");
+    const btn = ev.target.querySelector("button[type=submit]"); btn.disabled = true;
+    try{
+      if (modoSenha){
+        const {error} = await sb.auth.updateUser({password: $("#l_s").value});
+        if (error) throw error; modoSenha = false; toast("Senha atualizada"); carregar(true);
+      } else {
+        const {error} = await sb.auth.signInWithPassword({email: $("#l_e").value.trim(), password: $("#l_s").value});
+        if (error) throw error;
+      }
+    }catch(e){ err(/Invalid login/i.test(e.message) ? "E-mail ou senha incorretos." : (e.message || "Não consegui entrar.")); btn.disabled = false; }
+  };
+  const esq = $("#l_esq");
+  if (esq) esq.onclick = async () => {
+    const email = $("#l_e").value.trim();
+    if (!email) return err("Digite o e-mail primeiro.");
+    const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo: location.origin + location.pathname});
+    err(error ? error.message : "Se o e-mail tiver conta, chega um link para trocar a senha.");
+  };
+}
+function render(){
+  document.body.classList.toggle("logged-out", !sessao || modoSenha);
+  if (!sessao || modoSenha){ rLogin(); return; }
+  const r = rota();
+  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href")==="#"+r ? "page" : "false"));
+  if (!D){
+    if (loadErr){
+      app.innerHTML = `<div class="banner crit"><h3>Não consegui ler os dados</h3><p>${esc(msgErro(loadErr))}</p><div class="row"><button class="primary" id="retry">Tentar de novo</button></div></div>`;
+      $("#retry").onclick = () => carregar(true);
+    }
+    return;
+  }
+  ({visao:rVisao, calendario:rCal, saldos:rSaldos, lancamentos:rLanc, pessoas:rPessoas})[r]();
+  const t = document.getElementById("verEnc"); if (t) t.onchange = e => { lsSet("verEncerrados", e.target.checked); render(); };
+}
+function statusPill(l){
+  const t = l.tipo === "ausencia" ? `<span class="pill t-ausencia">${esc(l.observacao||"Ausência")}</span> ` : "";
+  const q = regraLanc(l);
+  return t + `<span class="pill s-${l.status}">${STATUS[l.status]}</span>` + (q ? ` <span class="pill s-regra" title="${esc(q)}">fora da regra</span>` : "");
+}
+const tipoPill = t => t ? `<span class="pill c-${t}">${t}</span>` : `<span class="pill s-cancelado">sem contrato</span>`;
+const regrasHtml = `<div class="rules"><span><b>CLT</b> 30 dias/ano · mínimo 10 dias por saída · prazo até a data limite</span><span><b>PJ</b> 4 semanas/ano · só semanas cheias · acumula sem prazo</span></div>`;
+
+function rVisao(){
+  const ativos = D.colaboradores.filter(c=>c.ativo);
+  const foraHoje = foraNoDia(TODAY);
+  const prox = D.lancamentos.filter(l => conta(l) && toDay(l.saida) > TODAY && toDay(l.saida) <= TODAY+60).sort((a,b)=>a.saida<b.saida?-1:1);
+  const al = alertas();
+  app.innerHTML = `
+  <div class="grid3">
+    <section class="panel kpi"><div class="label">Fora hoje</div><div class="big num">${foraHoje.length}<span class="muted" style="font-size:16px"> / ${ativos.length}</span></div>
+      <ul>${foraHoje.map(l=>`<li><span>${esc(nomeCurto(pessoa(l.colaborador_id)))}</span><span class="muted num">volta ${brShort(l.retorno)}</span></li>`).join("") || `<li class="muted">Time completo hoje</li>`}</ul></section>
+    <section class="panel kpi"><div class="label">Saídas nos próximos 60 dias</div><div class="big num">${prox.length}</div>
+      <ul>${prox.slice(0,6).map(l=>`<li><span>${esc(nomeCurto(pessoa(l.colaborador_id)))}</span><span class="muted num">${brShort(l.saida)} → ${brShort(l.retorno)}</span></li>`).join("") || `<li class="muted">Nenhuma saída marcada</li>`}</ul></section>
+    <section class="panel kpi"><div class="label">Alertas</div><div class="big num">${al.length}</div>
+      <ul><li><span>Críticos</span><span class="num">${al.filter(a=>a.nivel==="crit").length}</span></li><li><span>Atenção</span><span class="num">${al.filter(a=>a.nivel==="warn").length}</span></li><li><span>Cadastro</span><span class="num">${al.filter(a=>a.nivel==="info").length}</span></li></ul></section>
+  </div>
+  <section class="panel">
+    <header><h2>O que precisa de atenção</h2><span class="spacer"></span>
+      <label class="muted" for="limiteSel">Alerta de conflito a partir de</label>
+      <select id="limiteSel">${[2,3,4,5].map(n=>`<option value="${n}" ${n==ui.limite?"selected":""}>${n} pessoas</option>`).join("")}</select></header>
+    <div class="alerts">${al.map((a,i)=>`<div class="alert ${a.nivel}"><div><b>${esc(a.titulo)}</b><div class="sub">${esc(a.sub)}</div></div><button data-al="${i}">${esc(a.acao.txt)}</button></div>`).join("") || `<div class="empty">Nenhum alerta. Saldos e datas limite estão em dia.</div>`}</div>
+  </section>
+  <section class="panel">
+    <header><h2>Saldo por pessoa</h2><span class="muted">Contrato atual de cada pessoa. Inclui o proporcional do período em curso.</span></header>
+    <div class="tbl"><table><thead><tr><th>Pessoa</th><th>Contrato</th><th class="r">Vencido</th><th class="r">Proporcional</th><th class="r">Saldo</th><th class="r">Pode tirar hoje</th><th>Próxima saída</th></tr></thead><tbody>
+    ${ativos.map(c=>{ const r = resumoPessoa(c); const pode = !r.k ? "—" : r.k.tipo==="PJ" ? `${Math.max(0,Math.floor(r.saldo+1e-6))} sem.` : `${fmt(Math.max(0,r.saldo),0)} dias`;
+      return `<tr class="click" data-p="${c.id}"><td>${esc(c.nome)}</td><td>${tipoPill(r.k?.tipo)}</td><td class="r num">${fmt(r.vencido)}</td><td class="r num">${fmt(r.prop)}</td><td class="r num ${r.saldo<-0.05?"bal-neg":""}"><b>${saldoTxt(r)}</b></td><td class="r num">${pode}</td><td class="num">${r.proximo?br(r.proximo.saida):'<span class="muted">—</span>'}</td></tr>`; }).join("")}
+    </tbody></table></div>
+    <p class="hint" style="margin:10px 0 0">“Pode tirar hoje” considera o saldo com proporcional; para PJ mostra só semanas inteiras.</p>
+  </section>`;
+  $("#limiteSel").onchange = e => { ui.limite = +e.target.value; lsSet("limiteConflito", ui.limite); render(); };
+  app.querySelectorAll("[data-al]").forEach(b => b.onclick = () => { const a = al[+b.dataset.al].acao; if (a.fn) a.fn(); else { if (a.open) ui.openPessoa = a.open; if (a.foco!=null) ui.ganttStart = addMonths(monthStart(a.foco), -1); location.hash = a.go; } });
+  app.querySelectorAll("tr[data-p]").forEach(tr => tr.onclick = () => { ui.openPessoa = tr.dataset.p; location.hash = "#saldos"; });
+}
+
+function rCal(){
+  if (ui.ganttStart == null) ui.ganttStart = addMonths(monthStart(TODAY), -2);
+  const start = ui.ganttStart, end = addMonths(start, 12), span = end - start;
+  const meses = []; for (let k=0;k<12;k++){ const d = new Date(addMonths(start,k)*DAY); meses.push({m:d.getUTCMonth(), y:d.getUTCFullYear()}); }
+  const pct = d => ((Math.min(Math.max(d,start),end) - start)/span*100);
+  const ativos = D.colaboradores.filter(c=>c.ativo);
+  const verCanc = lsGet("verCanc", false);
+  const heat = []; for (let d=start; d<end; d++) heat.push(new Set(foraNoDia(d).map(l=>l.colaborador_id)).size);
+  const heatColor = n => n===0 ? "transparent" : n >= ui.limite ? "var(--crit)" : n >= ui.limite-1 ? "var(--warn)" : "var(--accent-soft)";
+  const todayLine = TODAY>=start && TODAY<end ? `<div class="today" style="left:${pct(TODAY)}%"></div>` : "";
+  app.innerHTML = `
+  <section class="panel">
+    <header><h2>Calendário do time</h2><span class="muted num">${MESES[meses[0].m]}/${meses[0].y} – ${MESES[meses[11].m]}/${meses[11].y}</span><span class="spacer"></span>
+      <div class="row"><button id="gPrev">‹ 3 meses</button><button id="gHoje">Hoje</button><button id="gNext">3 meses ›</button><button class="primary" id="gNovo">Lançar férias</button></div></header>
+    <div class="legend" style="margin-bottom:10px">
+      <span><i class="sw" style="background:var(--accent)"></i>Efetivado</span>
+      <span><i class="sw" style="background:repeating-linear-gradient(135deg,var(--accent-soft) 0 4px,var(--surface) 4px 8px);box-shadow:inset 0 0 0 1px var(--accent)"></i>Previsto / aprovado</span>
+      <span><i class="sw" style="background:var(--warn-soft);box-shadow:inset 0 0 0 1px var(--warn)"></i>A confirmar</span>
+      <span><i class="sw" style="background:var(--away)"></i>Ausência</span>
+      <span><i class="sw" style="background:var(--crit);width:2px"></i>Hoje</span>
+      <label class="row" style="gap:6px"><input type="checkbox" id="verCanc" ${verCanc?"checked":""}> mostrar cancelados</label>
+    </div>
+    <div class="gantt"><div class="g-inner">
+      <div class="g-row"><div class="g-name muted">Pessoa</div><div class="g-track"><div class="g-months">${meses.map((x,i)=>`<div class="g-month ${x.m===0?"jan":""}">${MESES[x.m]}${x.m===0||i===0?" "+String(x.y).slice(2):""}</div>`).join("")}</div></div></div>
+      ${ativos.map(c=>{
+        const k = contratoAtivo(c.id);
+        const ls = D.lancamentos.filter(l=>l.colaborador_id===c.id && (verCanc || l.status!=="cancelado") && toDay(l.retorno)>start && toDay(l.saida)<end);
+        return `<div class="g-row"><div class="g-name" title="${esc(c.nome)}">${esc(nomeCurto(c))} <span class="muted mono" style="font-size:10px">${k?k.tipo:""}</span></div><div class="g-track"><div class="g-gridlines">${meses.map(()=>"<div></div>").join("")}</div>${todayLine}
+          ${ls.map(l=>{ const a=pct(toDay(l.saida)), b=pct(toDay(l.retorno)); const cls = l.tipo==="ausencia"?"ausencia":l.status; const dd = durDias(l); const t = tipoLanc(l); const q = regraLanc(l);
+            const lbl = t==="PJ" && dd%7===0 ? `${dd/7}s` : `${dd}d`;
+            return `<button class="bar ${cls}" data-l="${l.id}" style="left:${a}%;width:max(6px,${b-a}%)" title="${esc(nomeCurto(c))} (${t}): ${br(l.saida)} → ${br(l.retorno)} · ${dd} dias · ${STATUS[l.status]}${l.observacao?" · "+esc(l.observacao):""}${q?" · "+esc(q):""}">${q?"! ":""}${lbl}</button>`; }).join("")}
+        </div></div>`; }).join("")}
+      <div class="g-row"><div class="g-name muted">Fora por dia</div><div class="g-track">${todayLine}<div class="heat">${heat.map(n=>`<i style="background:${heatColor(n)}"></i>`).join("")}</div></div></div>
+    </div></div>
+    <p class="hint" style="margin:10px 0 0">Barras com “!” estão fora da regra do contrato. A faixa “Fora por dia” fica laranja com ${ui.limite-1} pessoas fora e vermelha a partir de ${ui.limite}. Clique numa barra para editar.</p>
+  </section>`;
+  $("#gPrev").onclick = () => { ui.ganttStart = addMonths(start,-3); render(); };
+  $("#gNext").onclick = () => { ui.ganttStart = addMonths(start,3); render(); };
+  $("#gHoje").onclick = () => { ui.ganttStart = addMonths(monthStart(TODAY),-2); render(); };
+  $("#gNovo").onclick = () => editarLanc(null);
+  $("#verCanc").onchange = e => { lsSet("verCanc", e.target.checked); render(); };
+  app.querySelectorAll(".bar").forEach(b => b.onclick = () => editarLanc(D.lancamentos.find(l=>l.id===b.dataset.l)));
+}
+
+function tabelaPeriodos(k){
+  const r = resumoContrato(k); const u = REGRA[k.tipo].un; const fechado = encerrado(k);
+  return `<div class="tbl"><table><thead><tr><th>Período</th><th class="r">Direito</th><th class="r">Adquirido</th><th class="r">Vendido</th><th class="r">Gozado</th><th class="r">Saldo</th><th class="r" title="Previsto, aprovado ou a confirmar: ainda não desconta">Agendado</th>${k.tipo==="CLT"?"<th>Data limite</th>":""}<th></th></tr></thead><tbody>
+  ${r.ps.map(p=>{ const x = calcPeriodo(p); const lim = p.data_limite ? toDay(p.data_limite)-TODAY : null; const limCls = (lim!=null && x.saldo>0.05 && lim<=45) ? "bal-neg" : "";
+    return `<tr><td class="num">${br(p.inicio)} – ${br(p.fim)}${p.observacao?`<div class="hint">${esc(p.observacao)}</div>`:""}</td>
+      <td class="r num">${fmt(+p.direito)} ${u}</td><td class="r num">${fmt(x.adquirido)}${x.proporcional?' <span class="muted">prop.</span>':""}</td><td class="r num">${fmt(+p.vendido)}</td>
+      <td class="r num" title="Histórico ${fmt(+p.gozado_manual)} + lançamentos ${fmt(x.gozadoLanc)}">${fmt(x.gozado)}</td>
+      <td class="r num ${x.saldo<-0.05?"bal-neg":""}"><b>${fechado?'<span class="muted">0</span>':fmt(x.saldo)}</b></td><td class="r num muted" title="${x.agendado?`Saldo depois das férias agendadas: ${fmt(x.saldoFinal - x.agendado)}`:""}">${x.agendado?fmt(x.agendado):"—"}</td>${k.tipo==="CLT"?`<td class="num ${limCls}">${br(p.data_limite)}</td>`:""}
+      <td><button class="link" data-per="${p.id}">Editar</button></td></tr>`; }).join("") || `<tr><td colspan="8" class="muted">Nenhum período cadastrado</td></tr>`}
+  </tbody></table></div>`;
+}
+
+function rSaldos(){
+  // ordena do maior para o menor saldo, em dias (1 semana PJ = 7 dias); sem contrato ativo vai para o fim
+  const emDias = c => { const r = resumoPessoa(c); return r.k ? r.saldo * (r.k.tipo === "PJ" ? 7 : 1) : -Infinity; };
+  const cs = D.colaboradores.filter(pessoaVisivel).map(c => [c, emDias(c)])
+    .sort((a,b)=> (b[0].ativo-a[0].ativo) || (b[1]-a[1]) || a[0].nome.localeCompare(b[0].nome)).map(x => x[0]);
+  app.innerHTML = `
+  <section class="row"><h2>Saldos por contrato</h2><span class="muted">maior saldo primeiro · 1 semana PJ = 7 dias</span><span class="spacer"></span>${toggleEnc()}<button class="primary" id="nvPer">Novo período</button></section>
+  ${regrasHtml}
+  <p class="muted" style="margin:-8px 0 0">Gozado = histórico da planilha + lançamentos <b>efetivados</b> vinculados ao período. Previsto, aprovado e a confirmar aparecem em “Agendado” e só descontam quando forem efetivados. Lançamentos sem período aparecem no calendário mas não descontam saldo. Contrato encerrado tem saldo zerado (pago na rescisão).</p>
+  <div class="people">${cs.map(c=>{ const r = resumoPessoa(c); const ks = contratosDe(c.id).filter(visivel).reverse(); const ocultos = contratosDe(c.id).length - ks.length;
+    return `<details class="person" data-p="${c.id}" ${ui.openPessoa===c.id?"open":""}>
+      <summary><div class="sum-name">${esc(c.nome)} ${tipoPill(r.k?.tipo)}${c.ativo?"":'<span class="pill s-cancelado">inativo</span>'}${r.cobreHoje?"":'<span class="pill s-a_confirmar">sem período atual</span>'}</div>
+        <div class="sum-figs"><div><div class="v">${fmt(r.vencido)}</div><div class="k">vencido</div></div><div><div class="v">${fmt(r.prop)}</div><div class="k">proporcional</div></div><div><div class="v ${r.saldo<-0.05?"bal-neg":"bal-pos"}">${fmt(r.saldo)}</div><div class="k">saldo (${r.k?REGRA[r.k.tipo].unLong:"—"})${r.k?.tipo==="PJ"?` ≈ ${fmt(r.saldo*7,0)} dias`:""}</div></div></div></summary>
+      <div class="body">
+        ${ks.map(k=>`<div class="contract ${encerrado(k)?"ended":""}"><div class="contract-head">${tipoPill(k.tipo)}<b>${esc(rotuloContrato(k))}</b>${encerrado(k)?'<span class="pill s-cancelado">encerrado · saldo zerado</span>':""}<span class="spacer"></span>${encerrado(k)?"":`<button data-gen="${k.id}">Gerar próximo período</button>`}</div>${tabelaPeriodos(k)}</div>`).join("") || `<p class="muted">${ocultos?"Nenhum contrato ativo.":"Nenhum contrato cadastrado. Cadastre em Pessoas."}</p>`}
+        ${ocultos?`<p class="hint" style="margin:0">${ocultos} contrato${ocultos>1?"s":""} encerrado${ocultos>1?"s":""} oculto${ocultos>1?"s":""}.</p>`:""}
+        <div class="row"><button data-lan="${c.id}">Lançar férias</button><button data-ctr="${c.id}">Novo contrato</button></div>
+      </div></details>`; }).join("")}</div>`;
+  app.querySelectorAll("details.person").forEach(d => d.addEventListener("toggle", () => { if (d.open) ui.openPessoa = d.dataset.p; }));
+  app.querySelectorAll("[data-per]").forEach(b => b.onclick = () => editarPeriodo(D.periodos.find(p=>p.id===b.dataset.per)));
+  app.querySelectorAll("[data-gen]").forEach(b => b.onclick = () => novoPeriodoSeguinte(contrato(b.dataset.gen)));
+  app.querySelectorAll("[data-lan]").forEach(b => b.onclick = () => editarLanc(null, b.dataset.lan));
+  app.querySelectorAll("[data-ctr]").forEach(b => b.onclick = () => editarContrato(null, b.dataset.ctr));
+  $("#nvPer").onclick = () => editarPeriodo(null);
+  if (ui.openPessoa){ const el = app.querySelector(`details[data-p="${ui.openPessoa}"]`); if (el) el.scrollIntoView({block:"nearest"}); }
+}
+
+function rLanc(){
+  const anos = [...new Set(D.lancamentos.map(l=>l.saida.slice(0,4)))].sort();
+  let ls = [...D.lancamentos].sort((a,b)=>a.saida<b.saida?1:-1);
+  ls = ls.filter(l => visivel(contrato(l.contrato_id)));
+  if (ui.fPessoa) ls = ls.filter(l=>l.colaborador_id===ui.fPessoa);
+  if (ui.fAno) ls = ls.filter(l=>l.saida.startsWith(ui.fAno));
+  if (ui.fStatus==="ativos") ls = ls.filter(l=>l.status!=="cancelado");
+  else if (ui.fStatus==="futuros") ls = ls.filter(l=>conta(l) && toDay(l.retorno)>TODAY);
+  else if (ui.fStatus==="regra") ls = ls.filter(l=>conta(l) && regraLanc(l));
+  else if (ui.fStatus) ls = ls.filter(l=>l.status===ui.fStatus);
+  app.innerHTML = `
+  <section class="panel">
+    <header><h2>Lançamentos</h2><span class="muted num">${ls.length} de ${D.lancamentos.length}</span><span class="spacer"></span><button class="primary" id="nvL">Lançar férias</button></header>
+    <div class="filters" style="margin-bottom:12px">
+      <select id="fP" aria-label="Pessoa"><option value="">Todas as pessoas</option>${D.colaboradores.filter(c => pessoaVisivel(c) || c.id === ui.fPessoa).map(c=>`<option value="${c.id}" ${ui.fPessoa===c.id?"selected":""}>${esc(c.nome)}</option>`).join("")}</select>
+      <select id="fS" aria-label="Status">${[["ativos","Sem cancelados"],["futuros","Em andamento e futuros"],["regra","Fora da regra"],["","Todos"],...Object.entries(STATUS)].map(([k,v])=>`<option value="${k}" ${ui.fStatus===k?"selected":""}>${v}</option>`).join("")}</select>
+      <select id="fA" aria-label="Ano"><option value="">Todos os anos</option>${anos.map(a=>`<option ${ui.fAno===a?"selected":""}>${a}</option>`).join("")}</select>
+      ${toggleEnc()}
+    </div>
+    <div class="tbl"><table><thead><tr><th>Pessoa</th><th>Contrato</th><th>Saída</th><th>Retorno</th><th class="r">Duração</th><th>Status</th><th>Período aquisitivo</th><th>Obs.</th></tr></thead><tbody>
+    ${ls.map(l=>{ const c = pessoa(l.colaborador_id); const p = D.periodos.find(p=>p.id===l.periodo_id); const t = tipoLanc(l); const dd = durDias(l);
+      const dur = t==="PJ" ? `${fmt(dd/7)} sem.` : `${dd} dias`;
+      return `<tr class="click" data-l="${l.id}"><td>${esc(nomeCurto(c))}</td><td>${tipoPill(t)}</td><td class="num">${br(l.saida)}</td><td class="num">${br(l.retorno)}</td><td class="r num">${dur}</td><td>${statusPill(l)}</td><td class="num ${p?"":"muted"}">${p?`${br(p.inicio).slice(3)} – ${br(p.fim).slice(3)}`:"não vinculado"}</td><td class="muted">${l.tipo==="ausencia"?"":esc(l.observacao||"")}</td></tr>`; }).join("") || `<tr><td colspan="8" class="empty">Nenhum lançamento com esses filtros</td></tr>`}
+    </tbody></table></div>
+  </section>`;
+  $("#fP").onchange = e => { ui.fPessoa = e.target.value; render(); };
+  $("#fS").onchange = e => { ui.fStatus = e.target.value; render(); };
+  $("#fA").onchange = e => { ui.fAno = e.target.value; render(); };
+  $("#nvL").onclick = () => editarLanc(null, ui.fPessoa||undefined);
+  app.querySelectorAll("tr[data-l]").forEach(tr => tr.onclick = () => editarLanc(D.lancamentos.find(l=>l.id===tr.dataset.l)));
+}
+
+function rPessoas(){
+  app.innerHTML = `
+  <section class="panel">
+    <header><h2>Pessoas e contratos</h2><span class="spacer"></span>${toggleEnc()}<button class="primary" id="nvC">Adicionar pessoa</button></header>
+    ${regrasHtml}
+    <div class="tbl" style="margin-top:12px"><table><thead><tr><th>Nome</th><th>Apelido</th><th>Contratos</th><th>Situação</th><th class="r">Lançamentos</th><th></th></tr></thead><tbody>
+    ${D.colaboradores.filter(pessoaVisivel).map(c=>`<tr><td><button class="link" data-c="${c.id}" style="padding:0;color:var(--fg);font-weight:500">${esc(c.nome)}</button></td><td>${esc(c.apelido||"")}</td>
+      <td><div class="klist">${contratosDe(c.id).filter(visivel).map(k=>`<button class="link" data-k="${k.id}" title="Editar contrato">${tipoPill(k.tipo)} <span class="num" style="color:${encerrado(k)?"var(--muted)":"var(--fg)"}">${br(k.inicio)}${k.fim?" – "+br(k.fim):" – atual"}</span></button>`).join("") || '<span class="muted">nenhum</span>'}</div></td>
+      <td>${c.ativo?"Ativo":'<span class="muted">Inativo</span>'}</td><td class="r num">${D.lancamentos.filter(l=>l.colaborador_id===c.id).length}</td>
+      <td><button class="link" data-nk="${c.id}">+ contrato</button></td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="hint" style="margin:10px 0 0">Cada pessoa tem um único contrato ativo. Ao criar um contrato novo (ex.: CLT para PJ), o anterior é encerrado no dia antes e o saldo dele zera. Cada contrato tem seus próprios períodos e saldo. Pessoas inativas saem do calendário e dos alertas.</p>
+  </section>`;
+  $("#nvC").onclick = () => editarPessoa(null);
+  app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => editarPessoa(pessoa(b.dataset.c)));
+  app.querySelectorAll("[data-k]").forEach(b => b.onclick = () => editarContrato(contrato(b.dataset.k)));
+  app.querySelectorAll("[data-nk]").forEach(b => b.onclick = () => editarContrato(null, b.dataset.nk));
+}
+
+/* ---------- diálogos ---------- */
+const dlg = $("#dlg"), form = $("#dlgForm");
+function abrir(html, onSave, onDelete){
+  form.innerHTML = html + `<p class="err" id="dErr" hidden></p><div class="dlg-actions">${onDelete?`<button type="button" class="danger" id="dDel">Excluir</button>`:""}<span class="spacer"></span><button type="button" id="dCancel">Cancelar</button><button type="submit" class="primary" id="dSave">Salvar</button></div>`;
+  const err = $("#dErr");
+  const run = async (fn, btn, okMsg) => {
+    if (busy) return; busy = true; btn.disabled = true; err.hidden = true;
+    try { await fn(); dlg.close(); toast(okMsg); await carregar(true); }
+    catch(e){ err.textContent = msgErro(e); err.hidden = false; }
+    finally { busy = false; btn.disabled = false; }
+  };
+  $("#dCancel").onclick = () => dlg.close();
+  form.onsubmit = ev => { ev.preventDefault(); const fd = Object.fromEntries(new FormData(form)); const v = onSave.validate ? onSave.validate(fd) : null; if (v){ err.textContent = v; err.hidden = false; return; } run(() => onSave(fd), $("#dSave"), onSave.ok || "Salvo"); };
+  if (onDelete){ const b = $("#dDel"); b.onclick = () => { if (b.dataset.armed){ run(onDelete, b, "Excluído"); } else { b.dataset.armed = "1"; b.textContent = "Confirmar exclusão"; } }; }
+  dlg.showModal();
+}
+const opt = (v, t, sel) => `<option value="${esc(v)}" ${sel?"selected":""}>${esc(t)}</option>`;
+const nul = v => (v===undefined || v==="" ? null : v);
+
+function editarLanc(l, pessoaId){
+  const cId = l ? l.colaborador_id : (pessoaId || D.colaboradores.find(c=>c.ativo)?.id);
+  let kAtual = l ? contrato(l.contrato_id) : contratoAtivo(cId);
+  const perOpts = (k, sel) => {
+    if (!k) return opt("", "Sem contrato nessa data", true);
+    const ps = D.periodos.filter(p=>p.contrato_id===k.id).sort((a,b)=>a.inicio<b.inicio?1:-1);
+    return opt("", "Não vincular (não desconta saldo)", !sel) + ps.map(p=>{ const x = calcPeriodo(p); return opt(p.id, `${br(p.inicio)} – ${br(p.fim)} · saldo ${fmt(x.saldoFinal)} ${REGRA[k.tipo].un}${x.agendado?` · agendado ${fmt(x.agendado)}`:""}`, sel===p.id); }).join("");
+  };
+  abrir(`<h2>${l?"Editar lançamento":"Lançar férias"}</h2>
+    <div class="fgrid">
+      <div class="field full"><label for="f_c">Pessoa</label><select id="f_c" name="colaborador_id" required>${D.colaboradores.filter(c=>c.ativo||c.id===cId).map(c=>opt(c.id,c.nome,c.id===cId)).join("")}</select></div>
+      <div class="field"><label for="f_s">Saída</label><input type="date" id="f_s" name="saida" required value="${l?l.saida:""}"></div>
+      <div class="field"><label for="f_r">Retorno</label><input type="date" id="f_r" name="retorno" required value="${l?l.retorno:""}"></div>
+      <div class="field full hint" id="f_ctr"></div>
+      <div class="field"><label for="f_t">Tipo</label><select id="f_t" name="tipo">${Object.entries(TIPO).map(([k,v])=>opt(k,v,(l?l.tipo:"ferias")===k)).join("")}</select></div>
+      <div class="field"><label for="f_st">Status</label><select id="f_st" name="status">${Object.entries(STATUS).map(([k,v])=>opt(k,v,(l?l.status:"previsto")===k)).join("")}</select></div>
+      <div class="field full"><label for="f_p">Período aquisitivo</label><select id="f_p" name="periodo_id">${perOpts(kAtual, l?.periodo_id)}</select></div>
+      <div class="field full"><label for="f_o">Observação</label><input id="f_o" name="observacao" value="${esc(l?.observacao||"")}" placeholder="Ex.: cirurgia, emenda de feriado"></div>
+      <div class="full warnbox" id="f_warn"></div>
+      <div class="field full hint" id="f_dur"></div>
+    </div>`,
+    Object.assign(async fd => {
+      await salvar("lancamentos", {id: l?.id, contrato_id: kAtual.id, colaborador_id: fd.colaborador_id, periodo_id: nul(fd.periodo_id), saida: fd.saida, retorno: fd.retorno, tipo: fd.tipo, status: fd.status, observacao: nul(fd.observacao?.trim())});
+    }, {ok: l ? "Lançamento atualizado" : "Férias lançadas",
+        validate: fd => fd.retorno <= fd.saida ? "O retorno precisa ser depois da saída." : !kAtual ? "Essa pessoa não tem contrato nessa data. Cadastre o contrato em Pessoas." : null}),
+    l ? async () => excluir("lancamentos", l.id) : null);
+  const upd = (trocouPessoa) => {
+    const cid = $("#f_c").value, s = $("#f_s").value, r = $("#f_r").value;
+    const k = s ? contratoNaData(cid, s) : (trocouPessoa || !kAtual ? contratoAtivo(cid) : kAtual);
+    if (k?.id !== kAtual?.id || trocouPessoa){ kAtual = k; $("#f_p").innerHTML = perOpts(k, l && l.contrato_id===k?.id ? l.periodo_id : ""); }
+    $("#f_ctr").innerHTML = k ? `Contrato: ${tipoPill(k.tipo)} ${esc(rotuloContrato(k))}` : `<span class="err">Sem contrato ativo nessa data</span>`;
+    const warns = [];
+    const q = k ? quebraRegra(k.tipo, s, r, $("#f_t").value) : null; if (q) warns.push(q);
+    if (k && s && r && r > s && $("#f_t").value === "ferias" && $("#f_p").value){
+      const p = D.periodos.find(p=>p.id===$("#f_p").value); const x = calcPeriodo(p);
+      const esteNoPeriodo = l && l.periodo_id===p.id;
+      const jaConta = esteNoPeriodo && (l.status==="efetivado" || AGENDADO.includes(l.status)) ? qtdNaUnidade(l, k.tipo) : 0;
+      const livre = x.saldoFinal - x.agendado + jaConta;
+      const pedido = k.tipo==="PJ" ? (toDay(r)-toDay(s))/7 : toDay(r)-toDay(s);
+      if (pedido > livre + 1e-6) warns.push(`Ultrapassa o saldo livre do período (${fmt(livre)} ${REGRA[k.tipo].un}, já descontando as férias agendadas).`);
+    }
+    $("#f_warn").textContent = warns.length ? "Fora da regra: " + warns.join(" ") + " Você ainda pode salvar." : "";
+    if (s && r && r > s){ const n = toDay(r)-toDay(s); const outros = new Set(); for (let d=toDay(s); d<toDay(r); d++) foraNoDia(d).forEach(x=>{ if (x.colaborador_id!==cid && x.id!==l?.id) outros.add(nomeCurto(pessoa(x.colaborador_id))); });
+      $("#f_dur").textContent = `${n} dias corridos${k?.tipo==="PJ"?` (${fmt(n/7)} semanas)`:""}.` + (outros.size?` Também fora no período: ${[...outros].join(", ")}.`:""); }
+    else $("#f_dur").textContent = "";
+  };
+  ["#f_s","#f_r"].forEach(s => $(s).oninput = () => upd(false));
+  $("#f_t").onchange = () => upd(false); $("#f_p").onchange = () => upd(false);
+  $("#f_c").onchange = () => upd(true);
+  upd(false);
+}
+
+function editarPeriodo(p, preset){
+  const k0 = p ? contrato(p.contrato_id) : preset ? contrato(preset.contrato_id) : contratoAtivo(D.colaboradores.find(c=>c.ativo)?.id);
+  const v = p || preset || {contrato_id: k0?.id, direito: REGRA[k0?.tipo||"CLT"].direito, vendido:0, gozado_manual:0};
+  const kopts = D.contratos.filter(k => !encerrado(k) || k.id === v.contrato_id).sort((a,b)=> nomeCurto(pessoa(a.colaborador_id)).localeCompare(nomeCurto(pessoa(b.colaborador_id))) || (a.inicio<b.inicio?-1:1))
+    .map(k => opt(k.id, `${pessoa(k.colaborador_id)?.nome} · ${rotuloContrato(k)}`, k.id===v.contrato_id)).join("");
+  abrir(`<h2>${p?"Editar período aquisitivo":"Novo período aquisitivo"}</h2>
+    <div class="fgrid">
+      <div class="field full"><label for="p_k">Contrato</label><select id="p_k" name="contrato_id" required>${kopts}</select></div>
+      <div class="field"><label for="p_i">Início</label><input type="date" id="p_i" name="inicio" required value="${v.inicio||""}"></div>
+      <div class="field"><label for="p_f">Fim</label><input type="date" id="p_f" name="fim" required value="${v.fim||""}"></div>
+      <div class="field" id="p_lw"><label for="p_l">Data limite para sair</label><input type="date" id="p_l" name="data_limite" value="${v.data_limite||""}"></div>
+      <div class="field"><label for="p_d" id="p_dl">Direito</label><input type="number" step="0.5" min="0" id="p_d" name="direito" value="${v.direito}"></div>
+      <div class="field" id="p_vw"><label for="p_v">Vendido (abono)</label><input type="number" step="0.5" min="0" id="p_v" name="vendido" value="${v.vendido}"></div>
+      <div class="field"><label for="p_g">Gozado fora do sistema</label><input type="number" step="0.5" min="0" id="p_g" name="gozado_manual" value="${v.gozado_manual}"></div>
+      <div class="field full hint">Gozado fora do sistema é para histórico. Lançamentos vinculados a este período somam automaticamente.</div>
+      <div class="field full"><label for="p_o">Observação</label><input id="p_o" name="observacao" value="${esc(v.observacao||"")}"></div>
+    </div>`,
+    Object.assign(async fd => { const k = contrato(fd.contrato_id);
+      await salvar("periodos", {id: p?.id, contrato_id: fd.contrato_id, inicio: fd.inicio, fim: fd.fim, data_limite: k?.tipo==="CLT" ? nul(fd.data_limite) : null, direito: +fd.direito, vendido: k?.tipo==="CLT" ? (+fd.vendido||0) : 0, gozado_manual: +fd.gozado_manual||0, observacao: nul(fd.observacao?.trim())});
+      ui.openPessoa = k?.colaborador_id; },
+      {ok: p ? "Período atualizado" : "Período criado", validate: fd => fd.fim <= fd.inicio ? "O fim precisa ser depois do início." : null}),
+    p ? async () => excluir("periodos", p.id) : null);
+  const sync = (mudouTipo) => { const k = contrato($("#p_k").value); const t = k?.tipo || "CLT";
+    $("#p_lw").hidden = t !== "CLT"; $("#p_vw").hidden = t !== "CLT";
+    $("#p_dl").textContent = `Direito (${REGRA[t].unLong})`;
+    if (mudouTipo) $("#p_d").value = REGRA[t].direito; };
+  $("#p_k").onchange = () => sync(true);
+  $("#p_f").onchange = e => { const k = contrato($("#p_k").value); if (!$("#p_l").value && k?.tipo==="CLT" && e.target.value) $("#p_l").value = fromDay(toDay(addYears(e.target.value,1)) - 45); };
+  sync(false);
+}
+
+function novoPeriodoSeguinte(k){
+  if (!k) return;
+  const ps = D.periodos.filter(p=>p.contrato_id===k.id).sort((a,b)=>a.fim<b.fim?1:-1);
+  const base = ps[0] ? fromDay(toDay(ps[0].fim)+1) : k.inicio;
+  const fim = fromDay(toDay(addYears(base,1))-1);
+  editarPeriodo(null, {contrato_id:k.id, inicio:base, fim, data_limite: k.tipo==="CLT" ? fromDay(toDay(addYears(fim,1))-45) : "", direito: REGRA[k.tipo].direito, vendido:0, gozado_manual:0});
+}
+
+function editarContrato(k, pessoaId){
+  const cid = k ? k.colaborador_id : pessoaId;
+  const anterior = !k ? contratosDe(cid).filter(x => !x.fim || toDay(x.fim) >= TODAY).pop() || null : null;
+  abrir(`<h2>${k?"Editar contrato":"Novo contrato"}</h2>
+    <p class="muted" style="margin:0">${esc(pessoa(cid)?.nome||"")}</p>
+    <div class="fgrid">
+      <div class="field"><label for="k_t">Tipo</label><select id="k_t" name="tipo">${opt("CLT","CLT (dias)",(k?.tipo||"PJ")==="CLT")}${opt("PJ","PJ (semanas)",(k?.tipo||"PJ")==="PJ")}</select></div>
+      <div class="field"><label for="k_i">Início</label><input type="date" id="k_i" name="inicio" required value="${k?.inicio||""}"></div>
+      <div class="field"><label for="k_f">Fim</label><input type="date" id="k_f" name="fim" value="${k?.fim||""}"><span class="hint">Deixe vazio enquanto o contrato estiver ativo.</span></div>
+      <div class="field full"><label for="k_o">Observação</label><input id="k_o" name="observacao" value="${esc(k?.observacao||"")}"></div>
+      ${anterior?`<div class="full warnbox">Só pode haver um contrato ativo. O contrato ${esc(rotuloContrato(anterior))} será encerrado no dia anterior ao início deste e o saldo dele será zerado.</div>`:""}
+      ${!k?`<label class="full row" style="gap:8px"><input type="checkbox" id="k_per" name="gerar" checked> Criar o primeiro período aquisitivo (12 meses a partir do início)</label>`:""}
+    </div>
+    ${k?'<p class="hint">Excluir o contrato apaga os períodos e lançamentos dele.</p>':""}`,
+    Object.assign(async fd => {
+      if (anterior) await salvar("contratos", {...anterior, fim: fromDay(toDay(fd.inicio)-1)});
+      const novo = await salvar("contratos", {id:k?.id, colaborador_id:cid, tipo:fd.tipo, inicio:fd.inicio, fim:nul(fd.fim), observacao:nul(fd.observacao?.trim())});
+      if (!k && fd.gerar){ const fim = fromDay(toDay(addYears(fd.inicio,1))-1);
+        await salvar("periodos", {contrato_id: novo.id, inicio: fd.inicio, fim, data_limite: fd.tipo==="CLT" ? fromDay(toDay(addYears(fim,1))-45) : null, direito: REGRA[fd.tipo].direito, vendido:0, gozado_manual:0}); }
+      ui.openPessoa = cid;
+    }, {ok: k ? "Contrato atualizado" : "Contrato criado",
+        validate: fd => fd.fim && fd.fim < fd.inicio ? "O fim precisa ser depois do início." : (anterior && fd.inicio <= anterior.inicio) ? `O novo contrato precisa começar depois de ${br(anterior.inicio)}, início do contrato atual.` : null}),
+    k ? async () => excluir("contratos", k.id) : null);
+}
+
+function editarPessoa(c){
+  abrir(`<h2>${c?"Editar pessoa":"Adicionar pessoa"}</h2>
+    <div class="fgrid">
+      <div class="field full"><label for="c_n">Nome completo</label><input id="c_n" name="nome" required value="${esc(c?.nome||"")}"></div>
+      <div class="field"><label for="c_a">Apelido</label><input id="c_a" name="apelido" value="${esc(c?.apelido||"")}"></div>
+      <div class="field"><label for="c_s">Situação</label><select id="c_s" name="ativo">${opt("true","Ativo",c?c.ativo:true)}${opt("false","Inativo",c?!c.ativo:false)}</select></div>
+      ${c?"":`<div class="field"><label for="c_k">Contrato</label><select id="c_k" name="tipo">${opt("CLT","CLT (dias)",true)}${opt("PJ","PJ (semanas)",false)}</select></div>
+      <div class="field"><label for="c_d">Início do contrato</label><input type="date" id="c_d" name="inicio" required></div>`}
+      <div class="field full"><label for="c_o">Observação</label><input id="c_o" name="observacao" value="${esc(c?.observacao||"")}"></div>
+    </div>${c?`<p class="hint">Contratos são editados na aba Pessoas. Excluir apaga também contratos, períodos e lançamentos. Para quem saiu do time, prefira marcar como inativo.</p>`:`<p class="hint">Cria a pessoa, o contrato e o primeiro período aquisitivo.</p>`}`,
+    Object.assign(async fd => {
+      const p = await salvar("colaboradores", {id:c?.id, nome:fd.nome.trim(), apelido:nul(fd.apelido?.trim()), data_admissao: c ? c.data_admissao : nul(fd.inicio), ativo: fd.ativo==="true", observacao:nul(fd.observacao?.trim())});
+      if (!c){ const k = await salvar("contratos", {colaborador_id:p.id, tipo:fd.tipo, inicio:fd.inicio});
+        const fim = fromDay(toDay(addYears(fd.inicio,1))-1);
+        await salvar("periodos", {contrato_id:k.id, inicio:fd.inicio, fim, data_limite: fd.tipo==="CLT" ? fromDay(toDay(addYears(fim,1))-45) : null, direito: REGRA[fd.tipo].direito, vendido:0, gozado_manual:0}); }
+    }, {ok: c?"Pessoa atualizada":"Pessoa adicionada"}),
+    c ? async () => excluir("colaboradores", c.id) : null);
+}
+
+/* ---------- boot ---------- */
+$("#hojeLbl").textContent = "hoje " + br(fromDay(TODAY));
+$("#btnReload").onclick = () => carregar(true);
+addEventListener("hashchange", render);
+$("#btnSair").onclick = async () => { if (sb) await sb.auth.signOut(); };
+if (window.supabase && window.supabase.createClient){
+  sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
+  sb.auth.onAuthStateChange((ev, s) => {
+    if (ev === "PASSWORD_RECOVERY") modoSenha = true;
+    const antes = sessao; sessao = s;
+    if (!s){ D = null; loadErr = null; setSync("desconectado"); setTimeout(render, 0); return; }
+    if (!antes && !modoSenha) setTimeout(() => carregar(false), 0);
+    else setTimeout(render, 0);
+  });
+} else {
+  setSync("sem conexão");
+  app.innerHTML = `<div class="banner crit"><h3>Sem conexão</h3><p>Não consegui carregar a biblioteca do Supabase. Verifique a internet e abra o app de novo.</p></div>`;
+}
+})();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
