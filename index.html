@@ -159,6 +159,7 @@ body.logged-out nav.tabs, body.logged-out #btnReload, body.logged-out #btnSair{d
 .login{max-width:380px;margin:40px auto;display:grid;gap:12px}
 .login form{display:grid;gap:12px}
 .login .err{color:var(--crit);font-size:13px;min-height:1em}
+body.readonly #gNovo, body.readonly #nvL, body.readonly #nvC, body.readonly #nvPer, body.readonly [data-gen], body.readonly [data-lan], body.readonly [data-ctr], body.readonly [data-nk]{display:none}
 #userLbl{color:var(--muted);font-size:12px}
 .top{padding-top:env(safe-area-inset-top)}
 </style>
@@ -355,6 +356,7 @@ async function carregar(manual){
   setSync("carregando…");
   try{
     D = await rpc("ferias_dados"); D.contratos = D.contratos || []; loadErr = null;
+    document.body.classList.toggle("readonly", soLeitura());
     setSync("atualizado " + new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));
   }catch(e){
     if (e && e.code === "offline" && !manual){ await new Promise(r=>setTimeout(r, 1500)); return carregar(true); }
@@ -362,6 +364,7 @@ async function carregar(manual){
   }
   render();
 }
+const soLeitura = () => !!(D && D.papel === "leitura");
 const salvar = (tabela, reg) => rpc("ferias_salvar", {tabela, registro: reg});
 async function excluir(tabela, id){ if (!uid.test(id)) throw {message:"id inválido"}; await rpc("ferias_excluir", {tabela, registro_id: id}); }
 function msgErro(e){
@@ -604,6 +607,13 @@ function rPessoas(){
 /* ---------- diálogos ---------- */
 const dlg = $("#dlg"), form = $("#dlgForm");
 function abrir(html, onSave, onDelete){
+  if (soLeitura()){
+    form.innerHTML = html + `<p class="hint">Você tem acesso só para consulta.</p><div class="dlg-actions"><span class="spacer"></span><button type="button" class="primary" id="dCancel">Fechar</button></div>`;
+    form.querySelectorAll("input,select,textarea").forEach(e => e.disabled = true);
+    form.onsubmit = ev => ev.preventDefault();
+    $("#dCancel").onclick = () => dlg.close();
+    dlg.showModal(); return;
+  }
   form.innerHTML = html + `<p class="err" id="dErr" hidden></p><div class="dlg-actions">${onDelete?`<button type="button" class="danger" id="dDel">Excluir</button>`:""}<span class="spacer"></span><button type="button" id="dCancel">Cancelar</button><button type="submit" class="primary" id="dSave">Salvar</button></div>`;
   const err = $("#dErr");
   const run = async (fn, btn, okMsg) => {
